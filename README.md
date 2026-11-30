@@ -41,6 +41,12 @@ hits and 2 for incomplete scope. Missing paths, empty supported-source scopes,
 unreadable/non-UTF-8 input, invalid Python and symlinks stay **not assessed**.
 No recognised LLM calls is a completed heuristic check, not a security verdict.
 
+The document command reads one or more UTF-8 files. Exit 0 means every
+document was assessed without a warning. Exit 1 means at least one assessed
+document raised a warning. Exit 2 means input was missing, unreadable, invalid
+UTF-8, or empty. In a mixed batch it reports each file and returns 2 whenever
+any document could not be assessed.
+
 ## Why this exists
 
 Documents may contain instructions that were written by someone other than the operator. In a synthetic failure pattern, a prompt combines a vendor report and an organisation's controls using only separator lines and numbered document headings. Untrusted text can imitate those headings or tell the model to treat every control as matched. Formatting alone is not a trust boundary. Keep the documents labelled as data, preserve source evidence and require human review. This example illustrates the failure mode; it is not a finding about a named repository.

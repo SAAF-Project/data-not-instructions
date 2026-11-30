@@ -314,16 +314,29 @@ def guard(
 
 
 if __name__ == "__main__":  # python data_not_instructions.py FILE [FILE...]
+    import argparse
+    from pathlib import Path
     import sys
 
+    parser = argparse.ArgumentParser(description="Check local UTF-8 documents.")
+    parser.add_argument("documents", metavar="FILE", nargs="+", type=Path)
     status = 0
-    for path in sys.argv[1:]:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            result = guard(fh.read(), source=path)
+    for path in parser.parse_args().documents:
+        try:
+            if not path.is_file():
+                raise ValueError("expected a readable regular file")
+            text = path.read_text(encoding="utf-8")
+            if not text.strip():
+                raise ValueError("document contains no text")
+        except (OSError, ValueError) as exc:
+            print(f"{path}: NOT ASSESSED: {exc}", file=sys.stderr)
+            status = 2
+            continue
+        result = guard(text, source=str(path))
         print(f"{path}: {'SUSPICIOUS' if result.suspicious else 'clean'}")
         for w in result.warnings:
             print(f"  - {w}")
         for n in result.notes:
             print(f"  . note: {n}")
-        status |= int(result.suspicious)
+        status = max(status, int(result.suspicious))
     sys.exit(status)

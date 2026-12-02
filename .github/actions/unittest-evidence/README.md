@@ -1,6 +1,8 @@
 # Offline unittest evidence
 
-This action discovers the checked-out caller repository's `tests` directory,
+This action discovers the checked-out caller repository's `tests` directory
+by default. Set `test-directory` to a relative path inside the checkout for a
+caller whose unittest suite lives in a subdirectory. It
 runs its offline Python unittest suite, and publishes JUnit and
 `provenance.json` for the selected run and Python version.
 

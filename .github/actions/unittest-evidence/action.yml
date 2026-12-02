@@ -13,6 +13,9 @@ inputs:
   suppress-step-summary:
     description: Remove GITHUB_STEP_SUMMARY only from the test process and its subprocesses.
     default: "false"
+  test-directory:
+    description: Relative path to the unittest discovery directory within the caller checkout.
+    default: tests
 runs:
   using: composite
   steps:
@@ -22,6 +25,7 @@ runs:
       working-directory: ${{ github.workspace }}
       env:
         TEST_PYTHON: ${{ inputs.python-version }}
+        TEST_DIRECTORY: ${{ inputs.test-directory }}
         REQUESTED_REVISION: ${{ inputs.checkout-revision }}
         SUPPRESS_STEP_SUMMARY: ${{ inputs.suppress-step-summary }}
       run: |
@@ -46,7 +50,7 @@ runs:
         report="$directory/test-results.xml"
         runner="$GITHUB_ACTION_PATH/../../../tools/run_tests.py"
         exit_code=0
-        python -I -B - "$runner" --junit "$report" <<'PY' || exit_code=$?
+        python -I -B - "$runner" --junit "$report" --test-directory="$TEST_DIRECTORY" <<'PY' || exit_code=$?
         import os
         import runpy
         import sys

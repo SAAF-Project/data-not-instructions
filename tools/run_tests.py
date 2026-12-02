@@ -93,8 +93,16 @@ class JUnitResult(unittest.TextTestResult):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--junit", type=Path, required=True, help="New report file outside the checkout")
+    parser.add_argument("--test-directory", type=Path, default=Path("tests"),
+                        help="Directory for unittest discovery, relative to the checkout")
     args = parser.parse_args()
-    suite = unittest.defaultTestLoader.discover("tests")
+    workspace = Path.cwd()
+    test_directory = (workspace / args.test_directory).resolve()
+    if args.test_directory.is_absolute() or not test_directory.is_relative_to(workspace):
+        parser.error("--test-directory must stay within the checkout")
+    if not test_directory.is_dir():
+        parser.error("--test-directory must name an existing directory")
+    suite = unittest.defaultTestLoader.discover(str(test_directory))
     result = unittest.TextTestRunner(verbosity=2, resultclass=JUnitResult).run(suite)
     result.write_junit(args.junit)
     if not result.wasSuccessful():

@@ -1,0 +1,31 @@
+# Offline unittest evidence
+
+This action discovers the checked-out caller repository's `tests` directory,
+runs its offline Python unittest suite, and publishes JUnit and
+`provenance.json` for the selected run and Python version.
+
+Check out the caller's event revision at the workspace root with credentials
+persistence disabled. Select Python before calling the action. Keep the
+caller's job permissions read-only and use ordinary push or pull request
+events for these tests. The action checks the commit and the tracked files
+before discovery.
+
+```yaml
+- uses: SAAF-Project/data-not-instructions/.github/actions/unittest-evidence@FULL_COMMIT_SHA
+  with:
+    python-version: ${{ matrix.python }}
+```
+
+Pin the full reviewed commit of this action. The matrix value is the selected
+major and minor Python version. The optional `artifact-prefix` keeps artifact
+names distinct if a workflow uses several suites. The default name is
+`unittest-evidence-python-<version>`.
+
+The archive records named test outcomes, without error traces or captured
+output. A test failure keeps its failing process status. An empty or entirely
+skipped suite supplies no passing evidence. Check the actual job outcome and the
+receipt together, including the repository, revision, run, attempt and XML
+checksum. A missing or skipped test leaves any criterion that requires it
+unassessed. Apply criterion mappings in the caller repository.
+
+AI assisted with extracting this action for the SAAF symposium on 8 December 2026.

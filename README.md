@@ -144,6 +144,9 @@ checksum. Use the run's actual job result together with the receipt. The
 DNI-04. The JUnit records named outcomes without including captured output or
 error traces. The separate demo and scorecard remain in the job log.
 
+Other SAAF repositories can use the [shared unittest evidence action](.github/actions/unittest-evidence/README.md)
+at a reviewed commit while keeping their own tests and CI triggers.
+
 ## Licence
 
 MIT.

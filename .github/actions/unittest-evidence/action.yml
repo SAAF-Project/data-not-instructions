@@ -1,0 +1,74 @@
+name: Offline unittest evidence
+description: Run the caller's offline unittest suite and archive revision-bound JUnit evidence.
+inputs:
+  python-version:
+    description: Python major and minor selected by the caller, such as 3.12.
+    required: true
+  artifact-prefix:
+    description: Prefix for the artifact name. Each Python version gets its own artifact.
+    default: unittest-evidence
+runs:
+  using: composite
+  steps:
+    - name: Record offline test results
+      id: report
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        TEST_PYTHON: ${{ inputs.python-version }}
+      run: |
+        if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]] || ! git diff --quiet HEAD --; then
+          echo "The tracked checkout differs from the event revision." >&2
+          exit 1
+        fi
+        python -I -B -c '
+        import os, sys
+        actual = ".".join(map(str, sys.version_info[:2]))
+        expected = os.environ["TEST_PYTHON"]
+        if actual != expected:
+            raise SystemExit(f"Test interpreter mismatch: expected {expected}, got {actual}")
+        '
+        directory="$(mktemp -d "$RUNNER_TEMP/saaf-unittest-evidence.XXXXXXXX")"
+        printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
+        report="$directory/test-results.xml"
+        runner="$GITHUB_ACTION_PATH/../../../tools/run_tests.py"
+        exit_code=0
+        python -I -B - "$runner" --junit "$report" <<'PY' || exit_code=$?
+        import os
+        import runpy
+        import sys
+
+        runner = sys.argv[1]
+        sys.argv = sys.argv[1:]
+        sys.path.append(os.getcwd())
+        runpy.run_path(runner, run_name="__main__")
+        PY
+        python -I -B - "$report" "$exit_code" <<'PY'
+        import hashlib
+        import json
+        import os
+        from pathlib import Path
+        import sys
+
+        report = Path(sys.argv[1])
+        receipt = {
+            "repository": os.environ["GITHUB_REPOSITORY"],
+            "revision": os.environ["GITHUB_SHA"],
+            "workflow_run": int(os.environ["GITHUB_RUN_ID"]),
+            "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
+            "python": os.environ["TEST_PYTHON"],
+            "test_exit": int(sys.argv[2]),
+            "file": report.name,
+            "sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
+        }
+        report.with_name("provenance.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
+        PY
+        exit "$exit_code"
+    - name: Archive offline test evidence
+      if: always() && steps.report.outputs.directory != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-prefix }}-python-${{ inputs.python-version }}
+        path: ${{ steps.report.outputs.directory }}/
+        if-no-files-found: error
+        retention-days: 14

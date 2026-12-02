@@ -20,44 +20,11 @@ jobs:
       - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Record offline test results
-        env:
-          TEST_PYTHON: ${{ matrix.python }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          mkdir -p "$RUNNER_TEMP/dni-test-evidence"
-          report="$RUNNER_TEMP/dni-test-evidence/test-results.xml"
-          exit_code=0
-          python -B -m tools.run_tests --junit "$report" || exit_code=$?
-          python - "$report" "$exit_code" <<'PY'
-          import hashlib
-          import json
-          import os
-          from pathlib import Path
-          import sys
-
-          report = Path(sys.argv[1])
-          receipt = {
-              "repository": os.environ["GITHUB_REPOSITORY"],
-              "revision": os.environ["GITHUB_SHA"],
-              "workflow_run": int(os.environ["GITHUB_RUN_ID"]),
-              "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
-              "python": os.environ["TEST_PYTHON"],
-              "test_exit": int(sys.argv[2]),
-              "file": report.name,
-              "sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
-          }
-          report.with_name("provenance.json").write_text(json.dumps(receipt) + "\n", encoding="utf-8")
-          PY
-          exit "$exit_code"
-      - name: Archive offline test evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Run and archive offline tests
+        uses: ./.github/actions/unittest-evidence
         with:
-          name: dni-test-evidence-python-${{ matrix.python }}
-          path: ${{ runner.temp }}/dni-test-evidence/
-          if-no-files-found: error
-          retention-days: 14
+          python-version: ${{ matrix.python }}
+          artifact-prefix: dni-test-evidence
       - run: python demo/demo.py
       - run: python check_prompts.py demo
       - run: python scorecard.py

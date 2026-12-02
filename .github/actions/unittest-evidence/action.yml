@@ -7,6 +7,12 @@ inputs:
   artifact-prefix:
     description: Prefix for the artifact name. Each Python version gets its own artifact.
     default: unittest-evidence
+  checkout-revision:
+    description: Full commit checked out by the caller when it explicitly tests a revision other than the event SHA.
+    required: false
+  suppress-step-summary:
+    description: Remove GITHUB_STEP_SUMMARY only from the test process and its subprocesses.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -16,11 +22,18 @@ runs:
       working-directory: ${{ github.workspace }}
       env:
         TEST_PYTHON: ${{ inputs.python-version }}
+        REQUESTED_REVISION: ${{ inputs.checkout-revision }}
+        SUPPRESS_STEP_SUMMARY: ${{ inputs.suppress-step-summary }}
       run: |
-        if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]] || ! git diff --quiet HEAD --; then
-          echo "The tracked checkout differs from the event revision." >&2
+        export TESTED_REVISION="${REQUESTED_REVISION:-$GITHUB_SHA}"
+        if [[ ! "$TESTED_REVISION" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git rev-parse HEAD)" != "$TESTED_REVISION" ]] || ! git diff --quiet HEAD --; then
+          echo "The tracked checkout differs from the selected revision." >&2
           exit 1
         fi
+        case "$SUPPRESS_STEP_SUMMARY" in
+          true|false) ;;
+          *) echo "suppress-step-summary must be true or false" >&2; exit 1 ;;
+        esac
         python -I -B -c '
         import os, sys
         actual = ".".join(map(str, sys.version_info[:2]))
@@ -41,6 +54,8 @@ runs:
         runner = sys.argv[1]
         sys.argv = sys.argv[1:]
         sys.path.append(os.getcwd())
+        if os.environ["SUPPRESS_STEP_SUMMARY"] == "true":
+            os.environ.pop("GITHUB_STEP_SUMMARY", None)
         runpy.run_path(runner, run_name="__main__")
         PY
         python -I -B - "$report" "$exit_code" <<'PY'
@@ -53,7 +68,7 @@ runs:
         report = Path(sys.argv[1])
         receipt = {
             "repository": os.environ["GITHUB_REPOSITORY"],
-            "revision": os.environ["GITHUB_SHA"],
+            "revision": os.environ["TESTED_REVISION"],
             "workflow_run": int(os.environ["GITHUB_RUN_ID"]),
             "run_attempt": int(os.environ["GITHUB_RUN_ATTEMPT"]),
             "python": os.environ["TEST_PYTHON"],

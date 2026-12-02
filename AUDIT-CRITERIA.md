@@ -23,6 +23,28 @@ Passing regression tests means no unrecorded change against that baseline; it
 does not mean all attacks were detected. These are synthetic warning-layer tests,
 not proof of downstream model behaviour or audit quality.
 
+## Test evidence for DNI-04
+
+The offline test job publishes JUnit outcomes and a receipt for its tested
+revision. The receipt binds the XML by SHA-256. The cases below jointly support
+the synthetic source and document boundary checks for DNI-04. An omitted or
+skipped case leaves that criterion unassessed. The job still runs the demo and
+scorecard separately. Their results and model evaluations have their own scope.
+
+| Criterion | JUnit classname | JUnit name |
+|---|---|---|
+| DNI-04 | test_fail_closed.ScanFailureTests | test_missing_and_empty_scope_are_not_assessed |
+| DNI-04 | test_fail_closed.ScanFailureTests | test_invalid_python_fails_even_without_recognised_llm_call |
+| DNI-04 | test_fail_closed.ScanFailureTests | test_unreadable_or_invalid_utf8_is_not_ignored |
+| DNI-04 | test_fail_closed.ScanFailureTests | test_mixed_targets_preserve_incomplete_outcome |
+| DNI-04 | test_fail_closed.ScanFailureTests | test_symlink_source_is_not_followed |
+| DNI-04 | test_fail_closed.ScanFailureTests | test_valid_non_llm_source_is_completed |
+| DNI-04 | test_document_cli.DocumentCliTests | test_missing_or_incomplete_input_has_its_own_exit_code |
+| DNI-04 | test_document_cli.DocumentCliTests | test_mixed_batch_visits_remaining_documents_and_keeps_incomplete_status |
+
+AI assisted with the test-evidence workflow and mapping in preparation for
+the SAAF symposium on 8 December 2026.
+
 The original MIT licence and team credits remain intact. `confirmed: false` in
 `agent.yaml` records unconfirmed catalog metadata; it does not assign an
 operational owner. Owner acceptance and a private security contact remain open.

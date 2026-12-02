@@ -4,7 +4,7 @@
 
 Built by team **rm -rf trust** for SAAF Security Challenge #10 (10 November 2026).
 
-## What's in the box
+## Overview
 
 | Part | What it does | File |
 | --- | --- | --- |
@@ -14,6 +14,16 @@ Built by team **rm -rf trust** for SAAF Security Challenge #10 (10 November 2026
 | **CI check** | Fails a PR when an LLM prompt interpolates a document without the guard | [`check_prompts.py`](check_prompts.py), [`check-prompts.yml`](.github/workflows/check-prompts.yml) |
 
 Use any part on its own. The guard has no dependencies and runs on Python 3.9+.
+
+## Input and output
+
+| Offline entry point | Input | Output |
+| --- | --- | --- |
+| Guard and document CLI | Untrusted text or UTF-8 document files | Wrapped text or per-file diagnostics. Incomplete input remains visible in the exit status. |
+| Static checker | A local Python file or source directory | Heuristic findings and an exit status for completed, flagged or incomplete scope. |
+
+Use the separate provider path only for an approved model evaluation. Review
+findings before using them to decide how to handle a document.
 
 ## Quick start
 
@@ -119,6 +129,20 @@ Known misses are listed in [`tests/known_gaps.json`](tests/known_gaps.json). CI 
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+To produce JUnit from the same tests, pass a new path in a temporary directory:
+
+```sh
+evidence_dir=$(mktemp -d)
+python3 -B -m tools.run_tests --junit "$evidence_dir/test-results.xml"
+```
+
+Each offline GitHub test job archives the JUnit file and a receipt for the
+tested repository, revision and workflow attempt. The receipt includes the XML
+checksum. Use the run's actual job result together with the receipt. The
+[criteria](AUDIT-CRITERIA.md) map the source and document boundary tests for
+DNI-04. The JUnit records named outcomes without including captured output or
+error traces. The separate demo and scorecard remain in the job log.
 
 ## Licence
 

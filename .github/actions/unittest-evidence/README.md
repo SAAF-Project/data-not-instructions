@@ -8,7 +8,14 @@ Check out the caller's event revision at the workspace root with credentials
 persistence disabled. Select Python before calling the action. Keep the
 caller's job permissions read-only and use ordinary push or pull request
 events for these tests. The action checks the commit and the tracked files
-before discovery.
+before discovery. By default the selected revision is the workflow event SHA.
+If a caller explicitly checks out the pull request head to test that revision,
+pass the same full commit SHA as `checkout-revision`. The receipt names the
+tested commit and the workflow run separately.
+
+If a fixture writes a job summary, set `suppress-step-summary: "true"` to
+keep the summary variable out of the unittest process and its child processes.
+Other workflow steps retain their own summary access.
 
 ```yaml
 - uses: SAAF-Project/data-not-instructions/.github/actions/unittest-evidence@FULL_COMMIT_SHA

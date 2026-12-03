@@ -7,6 +7,9 @@ inputs:
   artifact-prefix:
     description: Prefix for the artifact name. Each Python version gets its own artifact.
     default: unittest-evidence
+  artifact-retention-days:
+    description: Whole days to retain test evidence, subject to the caller's GitHub retention limit.
+    default: "14"
   checkout-revision:
     description: Full commit checked out by the caller when it explicitly tests a revision other than the event SHA.
     required: false
@@ -28,6 +31,7 @@ runs:
         TEST_DIRECTORY: ${{ inputs.test-directory }}
         REQUESTED_REVISION: ${{ inputs.checkout-revision }}
         SUPPRESS_STEP_SUMMARY: ${{ inputs.suppress-step-summary }}
+        ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
       run: |
         export TESTED_REVISION="${REQUESTED_REVISION:-$GITHUB_SHA}"
         if [[ ! "$TESTED_REVISION" =~ ^[0-9a-f]{40}$ ]] || [[ "$(git rev-parse HEAD)" != "$TESTED_REVISION" ]] || ! git diff --quiet HEAD --; then
@@ -38,6 +42,10 @@ runs:
           true|false) ;;
           *) echo "suppress-step-summary must be true or false" >&2; exit 1 ;;
         esac
+        if [[ ! "$ARTIFACT_RETENTION_DAYS" =~ ^[1-9][0-9]{0,2}$ ]] || (( ARTIFACT_RETENTION_DAYS > 400 )); then
+          echo "artifact-retention-days must be a whole number from 1 to 400" >&2
+          exit 1
+        fi
         python -I -B -c '
         import os, sys
         actual = ".".join(map(str, sys.version_info[:2]))
@@ -46,7 +54,7 @@ runs:
             raise SystemExit(f"Test interpreter mismatch: expected {expected}, got {actual}")
         '
         directory="$(mktemp -d "$RUNNER_TEMP/saaf-unittest-evidence.XXXXXXXX")"
-        printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
+        printf 'directory=%s\nretention-days=%s\n' "$directory" "$ARTIFACT_RETENTION_DAYS" >> "$GITHUB_OUTPUT"
         report="$directory/test-results.xml"
         runner="$GITHUB_ACTION_PATH/../../../tools/run_tests.py"
         exit_code=0
@@ -90,4 +98,4 @@ runs:
         name: ${{ inputs.artifact-prefix }}-python-${{ inputs.python-version }}
         path: ${{ steps.report.outputs.directory }}/
         if-no-files-found: error
-        retention-days: 14
+        retention-days: ${{ steps.report.outputs.retention-days }}

@@ -30,6 +30,12 @@ major and minor Python version. The optional `artifact-prefix` keeps artifact
 names distinct if a workflow uses several suites. The default name is
 `unittest-evidence-python-<version>`.
 
+New artifacts are kept for 14 days by default. To retain future artifacts for
+90 days, pass `artifact-retention-days: "90"` when the caller's GitHub policy
+permits that duration. The input accepts whole days from 1 to 400. GitHub applies
+the repository and organization limits, including the 90-day public repository
+maximum. Existing artifacts keep the expiry date assigned when they were created.
+
 The archive records named test outcomes, without error traces or captured
 output. A test failure keeps its failing process status. An empty or entirely
 skipped suite supplies no passing evidence. Check the actual job outcome and the
